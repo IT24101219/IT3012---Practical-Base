@@ -1,7 +1,7 @@
 import random
 from collections import deque
 import heapq
-
+import math
 
 class GreedyGridAgent:
 
@@ -74,6 +74,66 @@ class SearchAgent:
                     heapq.heappush(frontier, (new_cost, nxt, path + [action]))
         return []
 
+    def manhattan_distance(self, pos, goal):
+        """Calculates the Manhattan distance between two 2D points."""
+        return int(abs(pos[0] - goal[0]) + abs(pos[1] - goal[1]))
+
+    def euclidean_distance(self, pos, goal):
+        """Calculates the Euclidean distance between two 2D points."""
+        return math.sqrt((pos[0] - goal[0]) ** 2 + (pos[1] - goal[1]) ** 2)
+
+    def astar_search(self, start_pos, goal_pos, walls, grid_size, heuristic_type="manhattan"):
+        if heuristic_type == "euclidean":
+            heuristic_fn = self.euclidean_distance
+        else:
+            heuristic_fn = self.manhattan_distance
+
+        width, height = grid_size
+
+        priority_queue = []
+        reached_states = {start_pos: 0}
+
+        g_start = 0
+        h_start = heuristic_fn(start_pos, goal_pos)
+        f_start = g_start + h_start
+
+        heapq.heappush(
+            priority_queue,
+            (f_start, g_start, start_pos, [])
+        )
+
+        while priority_queue:
+            f_cost, g_cost, current_pos, path_taken = heapq.heappop(
+                priority_queue
+            )
+
+            if current_pos == goal_pos:
+                return path_taken
+
+            for action, next_pos in self._neighbors(
+                current_pos,
+                width,
+                height,
+                walls
+            ):
+                new_g = g_cost + 1
+
+                if next_pos not in reached_states or new_g < reached_states[next_pos]:
+                    reached_states[next_pos] = new_g
+
+                    h_new = heuristic_fn(next_pos, goal_pos)
+                    f_new = new_g + h_new
+
+                    # Store the ACTION, not the coordinate
+                    new_path = path_taken + [action]
+
+                    heapq.heappush(
+                        priority_queue,
+                        (f_new, new_g, next_pos, new_path)
+                    )
+
+        return []
+    
     def _closest_food(self, start, food_list):
         if not food_list:
             return None
@@ -96,8 +156,22 @@ class SearchAgent:
                 self.plan = self.dfs_search(start, goal, width, height, walls)
             elif self.active_algo == 'UCS':
                 self.plan = self.ucs_search(start, goal, width, height, walls)
+            elif self.active_algo == 'AStar':
+                    self.plan = self.astar_search(
+                    start_pos=start,
+                    goal_pos=goal,
+                    walls=walls,
+                    grid_size=(width, height),
+                    heuristic_type='manhattan'
+                )
+
 
         if not self.plan:
             return None
 
         return self.plan.pop(0)
+
+MockSearchAgent1 = SearchAgent()
+
+print("Manhattan Distance:", MockSearchAgent1.manhattan_distance((0,0), (3,4)))
+print("Euclidean Distance:", MockSearchAgent1.euclidean_distance((0,0), (3,4)))

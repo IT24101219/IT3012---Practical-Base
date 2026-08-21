@@ -247,6 +247,18 @@ class GridGameGUI:
 if __name__ == "__main__":
     from agent import SearchAgent
     root = tk.Tk()
-    agent = SearchAgent(active_algo='BFS')
-    app = GridGameGUI(root, width=10, height=10, num_food=10, num_opponents=0, agent=agent, algo='BFS')
+
+    agent = SearchAgent()
+    agent.active_algo = "AStar"
+
+    app = GridGameGUI(
+        root,
+        width=10,
+        height=10,
+        num_food=10,
+        num_opponents=0,
+        agent=agent,
+        algo="AStar",
+    )
+
     root.mainloop()

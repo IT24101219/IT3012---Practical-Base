@@ -1,5 +1,6 @@
 import unittest
 from agent import SimpleReflexAgent, ModelBasedAgent, SearchAgent
+import math
 
 
 class TestPractical1And2_ReflexAgents(unittest.TestCase):
@@ -103,6 +104,36 @@ class TestPractical3_SearchAgent(unittest.TestCase):
         # The agent should realize it's impossible and return None or an empty list
         is_empty_or_none = (path is None) or (len(path) == 0)
         self.assertTrue(is_empty_or_none, "BFS should return None or [] when the goal is unreachable.")
+
+    def test_manhattan_distance(self):
+        start = (0, 0)
+        goal = (3, 4)
+        expected_distance = 7
+        manhattan_distance = self.search_agent.manhattan_distance(start, goal)
+        print("Expected manhattan Distance:", expected_distance)
+        print("Received Manhattan Diatance:", manhattan_distance)
+        print("Pass" if manhattan_distance == expected_distance else "Fail")
+        self.assertEqual(manhattan_distance, expected_distance)
+
+
+
+    def test_euclidean_distance(self):
+        start = (0, 0)
+        goal = (3, 4)
+        expected_distance = 5.0
+        euclidean_distance = self.search_agent.euclidean_distance(start, goal)
+        print("Expected Euclidean Distance:", expected_distance)
+        print("Received Euclidean Distance:", euclidean_distance)
+
+        # math.isclose handles floating-point rounding safely
+        is_correct = math.isclose(euclidean_distance, expected_distance)
+        print("Pass" if is_correct else "Fail")
+        self.assertTrue(math.isclose(euclidean_distance, expected_distance))
+
+        
+
+        
+
 
 
 if __name__ == '__main__':
