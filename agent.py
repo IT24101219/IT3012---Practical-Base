@@ -2,21 +2,31 @@ import random
 from collections import deque
 import heapq
 import math
+from logic_engine import KnowledgeBase
 
 class GreedyGridAgent:
-
     def __init__(self):
         self.actions_pool = ['Up', 'Down', 'Left', 'Right']
 
     def sense_and_act(self, percept: dict) -> str:
         return random.choice(self.actions_pool)
 
-
 class SearchAgent:
-
     def __init__(self, active_algo='BFS'):
         self.plan = []
         self.active_algo = active_algo
+
+        self.kb = KnowledgeBase()
+
+        self.kb.tell_rule(
+            ['TargetVisible', 'HasDust'],
+            'SafeToEngage'
+        )
+
+        self.kb.tell_rule(
+            ['SafeToEngage', 'BloodseekerMissing'],
+            'Retreat'
+        )
 
     def _neighbors(self, pos, width, height, walls):
         x, y = pos
@@ -82,14 +92,13 @@ class SearchAgent:
         """Calculates the Euclidean distance between two 2D points."""
         return math.sqrt((pos[0] - goal[0]) ** 2 + (pos[1] - goal[1]) ** 2)
 
-    def astar_search(self, start_pos, goal_pos, walls, grid_size, heuristic_type="manhattan"):
+    def astar_search(self, start_pos, goal_pos, walls, grid_size, target_positions, dust_positions, bloodseeker_positions, heuristic_type="manhattan"):
         if heuristic_type == "euclidean":
             heuristic_fn = self.euclidean_distance
         else:
             heuristic_fn = self.manhattan_distance
 
         width, height = grid_size
-
         priority_queue = []
         reached_states = {start_pos: 0}
 
@@ -111,11 +120,27 @@ class SearchAgent:
                 return path_taken
 
             for action, next_pos in self._neighbors(
-                current_pos,
-                width,
-                height,
-                walls
-            ):
+                    current_pos,
+                    width,
+                    height,
+                    walls):
+
+                self.kb.clear_facts()
+
+                if next_pos in target_positions:
+                    self.kb.tell_fact('TargetVisible')
+
+                if next_pos in dust_positions:
+                    self.kb.tell_fact('HasDust')
+
+                if next_pos not in bloodseeker_positions:
+                    self.kb.tell_fact('BloodseekerMissing')
+
+                self.kb.forward_chain()
+
+                if 'Retreat' in self.kb.facts:
+                    continue
+
                 new_g = g_cost + 1
 
                 if next_pos not in reached_states or new_g < reached_states[next_pos]:
@@ -123,8 +148,6 @@ class SearchAgent:
 
                     h_new = heuristic_fn(next_pos, goal_pos)
                     f_new = new_g + h_new
-
-                    # Store the ACTION, not the coordinate
                     new_path = path_taken + [action]
 
                     heapq.heappush(
@@ -144,6 +167,7 @@ class SearchAgent:
             start = percept['agent_pos']
             food_list = [tuple(f) for f in percept['all_food']]
             goal = self._closest_food(start, food_list)
+            
             if goal is None:
                 return None
 
@@ -157,14 +181,20 @@ class SearchAgent:
             elif self.active_algo == 'UCS':
                 self.plan = self.ucs_search(start, goal, width, height, walls)
             elif self.active_algo == 'AStar':
-                    self.plan = self.astar_search(
+                target_positions = set(tuple(p) for p in percept.get('target_positions', []))
+                dust_positions = set(tuple(p) for p in percept.get('dust_positions', []))
+                bloodseeker_positions = set(tuple(p) for p in percept.get('bloodseeker_positions', []))
+                
+                self.plan = self.astar_search(
                     start_pos=start,
                     goal_pos=goal,
                     walls=walls,
                     grid_size=(width, height),
+                    target_positions=target_positions,
+                    dust_positions=dust_positions,
+                    bloodseeker_positions=bloodseeker_positions,
                     heuristic_type='manhattan'
                 )
-
 
         if not self.plan:
             return None
@@ -172,6 +202,5 @@ class SearchAgent:
         return self.plan.pop(0)
 
 MockSearchAgent1 = SearchAgent()
-
 print("Manhattan Distance:", MockSearchAgent1.manhattan_distance((0,0), (3,4)))
 print("Euclidean Distance:", MockSearchAgent1.euclidean_distance((0,0), (3,4)))
